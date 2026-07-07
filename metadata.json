@@ -1,0 +1,6 @@
+{
+  "name": "Swift Automates Portfolio",
+  "description": "A dark modern single-page portfolio landing page featuring GSAP, Framer Motion, and HLS video.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
