@@ -1,7 +1,6 @@
-import { type MouseEvent, type ElementType } from "react";
-import { motion, useMotionValue, useSpring, useMotionTemplate, useTransform } from "framer-motion";
-import { ArrowRight, Palette, Globe, Smartphone, Cloud, Cog, Code2 } from "lucide-react";
-import { JournalEntry } from "../types";
+import { type MouseEvent, type ElementType, useCallback, useRef, useState, memo } from "react";
+import { Palette, Globe, Smartphone, Cloud, Cog, Code2, ArrowRight } from "lucide-react";
+import type { JournalEntry } from "../types";
 
 const journalEntries: JournalEntry[] = [
   {
@@ -10,7 +9,7 @@ const journalEntries: JournalEntry[] = [
     category: "Design",
     readTime: "Crafting visual identities",
     date: "Figma / Framer",
-    image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=800&q=80"
+    image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=200&q=80"
   },
   {
     id: "service-2",
@@ -18,7 +17,7 @@ const journalEntries: JournalEntry[] = [
     category: "Web",
     readTime: "Next.js / React / Tailwind",
     date: "Responsive & Fast",
-    image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80"
+    image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=200&q=80"
   },
   {
     id: "service-3",
@@ -26,7 +25,7 @@ const journalEntries: JournalEntry[] = [
     category: "App",
     readTime: "React Native / Flutter",
     date: "iOS & Android",
-    image: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=800&q=80"
+    image: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=200&q=80"
   },
   {
     id: "service-4",
@@ -34,7 +33,7 @@ const journalEntries: JournalEntry[] = [
     category: "SaaS Application",
     readTime: "Scalable Multi-tenant",
     date: "Cloud Native",
-    image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80"
+    image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=200&q=80"
   },
   {
     id: "service-5",
@@ -42,7 +41,7 @@ const journalEntries: JournalEntry[] = [
     category: "Automation",
     readTime: "Zapier / Custom Scripts",
     date: "Zero Manual Work",
-    image: "https://images.unsplash.com/photo-1518432031352-d6fc5c10da5a?auto=format&fit=crop&w=800&q=80"
+    image: "https://images.unsplash.com/photo-1518432031352-d6fc5c10da5a?auto=format&fit=crop&w=200&q=80"
   },
   {
     id: "service-6",
@@ -50,204 +49,178 @@ const journalEntries: JournalEntry[] = [
     category: "Web Scraping",
     readTime: "Python / Playwright",
     date: "Structured Datasets",
-    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80"
+    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=200&q=80"
   }
 ];
 
-// FIX: Changed React.ElementType to ElementType
 const iconMap: Record<string, ElementType> = {
-  "Design": Palette,
-  "Web": Globe,
-  "App": Smartphone,
+  Design: Palette,
+  Web: Globe,
+  App: Smartphone,
   "SaaS Application": Cloud,
-  "Automation": Cog,
-  "Web Scraping": Code2,
+  Automation: Cog,
+  "Web Scraping": Code2
 };
 
-interface JournalProps {
+/* ── Subtle color accents per card ── */
+const cardAccents = [
+  { dot: "bg-rose-400/70",  glow: "group-hover:shadow-rose-500/[0.07]",  border: "group-hover:border-rose-400/20"  },
+  { dot: "bg-sky-400/70",   glow: "group-hover:shadow-sky-500/[0.07]",   border: "group-hover:border-sky-400/20"   },
+  { dot: "bg-violet-400/70",glow: "group-hover:shadow-violet-500/[0.07]",border: "group-hover:border-violet-400/20"},
+  { dot: "bg-amber-400/70", glow: "group-hover:shadow-amber-500/[0.07]", border: "group-hover:border-amber-400/20" },
+  { dot: "bg-emerald-400/70",glow:"group-hover:shadow-emerald-500/[0.07]",border:"group-hover:border-emerald-400/20"},
+  { dot: "bg-cyan-400/70",  glow: "group-hover:shadow-cyan-500/[0.07]",  border: "group-hover:border-cyan-400/20"  }
+];
+
+interface CardProps {
+  entry: JournalEntry;
+  index: number;
   onEntryClick: (entry: JournalEntry) => void;
 }
 
-function ServiceCard({ entry, index, onEntryClick }: { entry: JournalEntry; index: number; onEntryClick: (entry: JournalEntry) => void }) {
+const ServiceCard = memo(function ServiceCard({ entry, index, onEntryClick }: CardProps) {
   const Icon = iconMap[entry.category] || Globe;
-  
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  
-  const springConfig = { stiffness: 150, damping: 25 };
-  const springX = useSpring(x, springConfig);
-  const springY = useSpring(y, springConfig);
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ x: -200, y: -200, active: false });
+  const accent = cardAccents[index];
 
-  // Subtle 3D tilt
-  const rotateX = useTransform(springY, [0, 300], [4, -4]);
-  const rotateY = useTransform(springX, [0, 500], [-4, 4]);
+  const handleMove = useCallback((e: MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setPos({ x: e.clientX - r.left, y: e.clientY - r.top, active: true });
+  }, []);
 
-  // Smooth, elegant spotlight
-  const spotlight = useMotionTemplate`
-    radial-gradient(
-      800px circle at ${springX}px ${springY}px, 
-      rgba(255, 255, 255, 0.06), 
-      transparent 40%
-    )
-  `;
+  const handleLeave = useCallback(() => {
+    setPos(p => ({ ...p, active: false }));
+  }, []);
 
-  // FIX: Changed React.MouseEvent to MouseEvent
-  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    x.set(e.clientX - rect.left);
-    y.set(e.clientY - rect.top);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
-  const isLarge = index === 0 || index === 3;
+  const isWide = index === 0 || index === 3;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.7, delay: index * 0.1, ease: [0.25, 0.1, 0.25, 1] }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
+    <div
+      ref={ref}
+      role="button"
+      tabIndex={0}
       onClick={() => onEntryClick(entry)}
-      style={{
-        rotateX,
-        rotateY,
-        transformStyle: "preserve-3d",
-      }}
-      className={`group relative overflow-hidden rounded-2xl cursor-pointer transition-all duration-700 ease-out hover:-translate-y-1 ${
-        isLarge ? "md:col-span-7" : "md:col-span-5"
-      }`}
+      onKeyDown={e => e.key === "Enter" && onEntryClick(entry)}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      className={`
+        group relative overflow-hidden rounded-2xl cursor-pointer
+        border border-white/[0.06] bg-white/[0.02]
+        transition-all duration-500 ease-out
+        hover:-translate-y-0.5 hover:shadow-2xl ${accent.glow} ${accent.border}
+        ${isWide ? "md:col-span-7" : "md:col-span-5"}
+      `}
     >
-      {/* Sleek Background Layer */}
-      <div className="absolute inset-0 z-0 bg-surface/40 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] rounded-2xl" />
-      
-      {/* Background Image (Hidden by default, revealed on hover) */}
-      <div className="absolute inset-0 z-0 transition-opacity duration-700 opacity-0 group-hover:opacity-100">
+      {/* ── Lightweight spotlight ── */}
+      <div
+        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"
+        style={{
+          opacity: pos.active ? 1 : 0,
+          background: `radial-gradient(500px circle at ${pos.x}px ${pos.y}px, rgba(255,255,255,0.04), transparent 50%)`
+        }}
+      />
+
+      {/* ── Half-Cut Circular Image (detached top-right) ── */}
+      <div className="absolute -top-6 -right-6 w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden opacity-25 group-hover:opacity-50 transition-opacity duration-700 pointer-events-none z-0 ring-1 ring-white/[0.08]">
         <img
           src={entry.image}
-          alt={entry.category}
-          className="w-full h-full object-cover scale-105 transition-transform duration-[1.2s] ease-out group-hover:scale-100"
+          alt=""
+          className="w-full h-full object-cover scale-110 transition-transform duration-700 ease-out group-hover:scale-100"
           loading="lazy"
           referrerPolicy="no-referrer"
         />
-        {/* Dark gradient to keep text readable when image appears */}
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/80 to-transparent" />
       </div>
 
-      {/* Cursor Spotlight */}
-      <motion.div
-        className="pointer-events-none absolute inset-0 z-[2] opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-        style={{ background: spotlight }}
-      />
+      {/* ── Content ── */}
+      <div className="relative z-10 p-7 md:p-9 flex flex-col justify-between min-h-[240px] md:min-h-[270px]">
 
-      {/* Clean Content Container */}
-      <div className="relative z-10 p-8 md:p-10 h-full flex flex-col justify-between min-h-[280px]">
-        
-        {/* Top Section: Icon & Interactive Arrow */}
+        {/* Top row */}
         <div className="flex items-start justify-between">
-          <div className="flex items-center gap-4">
-            <div className="p-2.5 rounded-xl bg-stroke/30 text-muted group-hover:bg-white/10 group-hover:text-white transition-all duration-500">
-              <Icon className="w-5 h-5" />
+          <div className="flex items-center gap-3.5">
+            <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-white/40 group-hover:text-white/80 group-hover:border-white/10 transition-all duration-500">
+              <Icon className="w-[18px] h-[18px]" strokeWidth={1.5} />
             </div>
-            
-            {/* Sliding Category Tag */}
-            <span className="text-[11px] text-muted uppercase tracking-[0.2em] font-semibold translate-x-[-10px] opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-500 delay-75 group-hover:text-white/70">
-              {entry.category}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className={`w-1.5 h-1.5 rounded-full ${accent.dot} opacity-60 group-hover:opacity-100 transition-opacity duration-500`} />
+              <span className="text-[11px] text-white/30 uppercase tracking-[0.18em] font-medium group-hover:text-white/50 transition-colors duration-500">
+                {entry.category}
+              </span>
+            </div>
           </div>
 
-          {/* Sleek Magnetic Arrow */}
-          <div className="w-10 h-10 rounded-full border border-stroke/50 bg-bg/50 flex items-center justify-center text-muted scale-90 opacity-0 group-hover:scale-100 group-hover:opacity-100 group-hover:bg-white group-hover:text-black group-hover:border-white transition-all duration-500 shadow-[0_0_15px_rgba(0,0,0,0)] group-hover:shadow-[0_0_20px_rgba(255,255,255,0.15)]">
-            <ArrowRight className="w-4 h-4" />
+          <div className="w-8 h-8 rounded-full border border-white/[0.08] flex items-center justify-center text-white/30 scale-75 opacity-0 group-hover:scale-100 group-hover:opacity-100 transition-all duration-500 ease-out group-hover:border-white/20 group-hover:text-white/80">
+            <ArrowRight className="w-3.5 h-3.5" />
           </div>
         </div>
 
-        {/* Middle Section: Title & Description */}
-        <div className="mt-auto space-y-4">
-          <h3 className="text-2xl md:text-3xl font-display italic font-normal text-text-primary group-hover:text-white transition-colors duration-500 leading-[1.1] translate-y-2 group-hover:translate-y-0">
+        {/* Bottom section */}
+        <div className="mt-auto space-y-3.5">
+          <h3 className="text-xl md:text-2xl font-medium text-white/85 group-hover:text-white transition-colors duration-500 leading-snug tracking-tight">
             {entry.title}
           </h3>
-          
-          <p className="text-sm text-muted group-hover:text-white/60 transition-colors duration-500 max-w-xs translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-100">
+
+          <p className="text-[13px] text-white/25 group-hover:text-white/45 transition-colors duration-500 leading-relaxed translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-75">
             {entry.readTime}
           </p>
 
-          {/* Bottom Minimal Tech Tag */}
-          <div className="pt-4 border-t border-stroke/30 group-hover:border-white/10 transition-colors duration-500">
-            <span className="font-mono text-[10px] text-muted/50 group-hover:text-white/30 uppercase tracking-widest transition-colors duration-500">
+          <div className="pt-3.5 border-t border-white/[0.04] group-hover:border-white/[0.08] transition-colors duration-500">
+            <span className="font-mono text-[10px] text-white/15 group-hover:text-white/30 uppercase tracking-[0.2em] transition-colors duration-500">
               {entry.date}
             </span>
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
-}
+});
 
-export default function Journal({ onEntryClick }: JournalProps) {
+export default function Journal({ onEntryClick }: { onEntryClick: (entry: JournalEntry) => void }) {
   return (
-    <section id="journal" className="bg-bg py-16 md:py-24 relative overflow-hidden">
-      {/* Minimal Background Accents */}
-      <div className="absolute top-1/2 right-0 w-[500px] h-[500px] bg-blue-500/5 rounded-full blur-[150px] pointer-events-none -z-10" />
-      <div className="absolute bottom-0 left-1/4 w-80 h-80 bg-stroke/10 rounded-full blur-[120px] pointer-events-none -z-10" />
+    <section id="journal" className="bg-[#0a0a0b] py-16 md:py-24 relative overflow-hidden">
+      {/* Subtle background texture */}
+      <div className="absolute inset-0 opacity-[0.015] pointer-events-none" style={{
+        backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)",
+        backgroundSize: "32px 32px"
+      }} />
 
-      <div className="max-w-[1200px] mx-auto px-6 md:px-10 lg:px-16">
-        {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 1, ease: [0.25, 0.1, 0.25, 1] }}
-          className="flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-16 gap-6"
-        >
+      <div className="max-w-[1200px] mx-auto px-6 md:px-10 lg:px-16 relative z-10">
+
+        {/* ── Header ── */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-16 gap-6">
           <div>
             <div className="flex items-center gap-3 mb-4">
-              <span className="w-8 h-px bg-stroke" />
-              <span className="text-xs text-muted uppercase tracking-[0.3em] font-body font-semibold">
+              <span className="w-6 h-px bg-white/20" />
+              <span className="text-[11px] text-white/30 uppercase tracking-[0.3em] font-semibold">
                 Journal
               </span>
             </div>
-
-            <h2 className="text-4xl md:text-5xl font-light tracking-tight text-text-primary mb-4 leading-none">
-              What we <span className="font-display italic font-medium">build</span>
+            <h2 className="text-3xl md:text-[44px] font-light tracking-[-0.03em] text-white/90 mb-3 leading-[1.05]">
+              What we <em className="not-italic font-medium">build</em>
             </h2>
-
-            <p className="text-sm md:text-base text-muted max-w-md">
+            <p className="text-sm text-white/30 max-w-sm leading-relaxed">
               End-to-end execution from pixel-perfect interfaces to robust backend automations.
             </p>
           </div>
 
-          {/* Desktop Action Button */}
-          <button className="group relative hidden md:inline-flex items-center gap-2 rounded-full text-xs uppercase tracking-[0.15em] font-semibold px-6 py-3 border border-stroke text-text-primary overflow-hidden cursor-pointer hover:scale-105 active:scale-95 transition-all duration-300">
-            <span className="absolute inset-0 rounded-full p-[1px] accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              <span className="flex items-center gap-2 justify-center w-full h-full rounded-full bg-bg text-text-primary">
-                Start a project <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </span>
-            <span className="relative z-10 flex items-center gap-2">
-              Start a project <ArrowRight className="w-3.5 h-3.5" />
-            </span>
+          <button className="group hidden md:inline-flex items-center gap-2.5 rounded-full text-[11px] uppercase tracking-[0.15em] font-semibold px-6 py-3 border border-white/10 text-white/60 hover:text-white hover:border-white/25 hover:bg-white/[0.03] transition-all duration-300 cursor-pointer hover:scale-[1.03] active:scale-[0.98]">
+            Start a project
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-300" />
           </button>
-        </motion.div>
+        </div>
 
-        {/* Bento Grid Layout */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
-          {journalEntries.map((entry, index) => (
-            // @ts-expect-error React intercepts 'key', TS falsely flags it here
-            <ServiceCard key={entry.id} entry={entry} index={index} onEntryClick={onEntryClick} />
+        {/* ── Grid ── */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 md:gap-4">
+          {journalEntries.map((entry, i) => (
+            <ServiceCard key={entry.id} entry={entry} index={i} onEntryClick={onEntryClick} />
           ))}
         </div>
 
-        {/* Mobile View All Button */}
+        {/* ── Mobile CTA ── */}
         <div className="mt-10 flex justify-center md:hidden">
-          <button className="group relative inline-flex items-center gap-2 rounded-full text-xs uppercase tracking-[0.15em] font-semibold px-6 py-3 border border-stroke text-text-primary cursor-pointer hover:scale-105 active:scale-95 transition-all duration-300">
-            <span className="absolute -inset-[1px] rounded-full p-[1.5px] accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10" />
-            Start a project <ArrowRight className="w-3.5 h-3.5" />
+          <button className="group inline-flex items-center gap-2.5 rounded-full text-[11px] uppercase tracking-[0.15em] font-semibold px-6 py-3 border border-white/10 text-white/60 hover:text-white hover:border-white/25 transition-all duration-300 cursor-pointer">
+            Start a project
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
