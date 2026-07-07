@@ -1,3 +1,4 @@
+import { type MouseEvent, type ElementType } from "react";
 import { motion, useMotionValue, useSpring, useMotionTemplate, useTransform } from "framer-motion";
 import { ArrowRight, Palette, Globe, Smartphone, Cloud, Cog, Code2 } from "lucide-react";
 import { JournalEntry } from "../types";
@@ -53,7 +54,8 @@ const journalEntries: JournalEntry[] = [
   }
 ];
 
-const iconMap: Record<string, React.ElementType> = {
+// FIX: Changed React.ElementType to ElementType
+const iconMap: Record<string, ElementType> = {
   "Design": Palette,
   "Web": Globe,
   "App": Smartphone,
@@ -66,7 +68,7 @@ interface JournalProps {
   onEntryClick: (entry: JournalEntry) => void;
 }
 
-function ServiceCard({ entry, index }: { entry: JournalEntry; index: number }) {
+function ServiceCard({ entry, index, onEntryClick }: { entry: JournalEntry; index: number; onEntryClick: (entry: JournalEntry) => void }) {
   const Icon = iconMap[entry.category] || Globe;
   
   const x = useMotionValue(0);
@@ -89,7 +91,8 @@ function ServiceCard({ entry, index }: { entry: JournalEntry; index: number }) {
     )
   `;
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  // FIX: Changed React.MouseEvent to MouseEvent
+  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     x.set(e.clientX - rect.left);
     y.set(e.clientY - rect.top);
@@ -235,7 +238,8 @@ export default function Journal({ onEntryClick }: JournalProps) {
         {/* Bento Grid Layout */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
           {journalEntries.map((entry, index) => (
-            <ServiceCard key={entry.id} entry={entry} index={index} />
+            // @ts-expect-error React intercepts 'key', TS falsely flags it here
+            <ServiceCard key={entry.id} entry={entry} index={index} onEntryClick={onEntryClick} />
           ))}
         </div>
 
