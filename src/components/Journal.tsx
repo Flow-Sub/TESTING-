@@ -1,5 +1,8 @@
-import { type MouseEvent, type ElementType, useCallback, useRef, useState, memo } from "react";
-import { Palette, Globe, Smartphone, Cloud, Cog, Code2, ArrowRight } from "lucide-react";
+import { type MouseEvent, useCallback, useRef, useState, memo, useEffect } from "react";
+import { 
+  Palette, Globe, Smartphone, Cloud, Cog, Code2, ArrowRight, Zap, Database, Search
+} from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import type { JournalEntry } from "../types";
 
 const journalEntries: JournalEntry[] = [
@@ -7,220 +10,212 @@ const journalEntries: JournalEntry[] = [
     id: "service-1",
     title: "Brand & UI Design",
     category: "Design",
-    readTime: "Crafting visual identities",
-    date: "Figma / Framer",
-    image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=200&q=80"
+    readTime: "Visual Identities & Figma",
+    date: "Aesthetic & Logic",
+    image: "https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=800&q=80"
   },
   {
     id: "service-2",
     title: "Web Development",
     category: "Web",
-    readTime: "Next.js / React / Tailwind",
-    date: "Responsive & Fast",
-    image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=200&q=80"
+    readTime: "React 19 / Next.js / Performance",
+    date: "Modern Web Stack",
+    image: "https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80"
   },
   {
     id: "service-3",
     title: "Mobile Applications",
     category: "App",
-    readTime: "React Native / Flutter",
-    date: "iOS & Android",
-    image: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?auto=format&fit=crop&w=200&q=80"
+    readTime: "iOS & Android Solutions",
+    date: "Native Experience",
+    image: "https://images.unsplash.com/photo-1551650975-87deedd944c3?auto=format&fit=crop&w=800&q=80"
   },
   {
     id: "service-4",
     title: "SaaS Architecture",
     category: "SaaS Application",
-    readTime: "Scalable Multi-tenant",
-    date: "Cloud Native",
-    image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=200&q=80"
+    readTime: "Cloud-Scale Infrastructure",
+    date: "Multi-tenant Systems",
+    image: "https://images.unsplash.com/photo-1551434678-e076c223a692?auto=format&fit=crop&w=800&q=80"
   },
   {
     id: "service-5",
     title: "Workflow Automation",
     category: "Automation",
-    readTime: "Zapier / Custom Scripts",
-    date: "Zero Manual Work",
-    image: "https://images.unsplash.com/photo-1518432031352-d6fc5c10da5a?auto=format&fit=crop&w=200&q=80"
+    readTime: "n8n & Custom AI Agents",
+    date: "Efficiency First",
+    image: "https://images.unsplash.com/photo-1518432031352-d6fc5c10da5a?auto=format&fit=crop&w=800&q=80"
   },
   {
     id: "service-6",
     title: "Data Extraction",
     category: "Web Scraping",
-    readTime: "Python / Playwright",
-    date: "Structured Datasets",
-    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=200&q=80"
+    readTime: "Structured Data Mining",
+    date: "Intelligence Tools",
+    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80"
   }
 ];
 
-const iconMap: Record<string, ElementType> = {
-  Design: Palette,
-  Web: Globe,
-  App: Smartphone,
-  "SaaS Application": Cloud,
-  Automation: Cog,
-  "Web Scraping": Code2
+const iconMap: Record<string, any> = {
+  Design: Palette, Web: Globe, App: Smartphone,
+  "SaaS Application": Cloud, Automation: Cog, "Web Scraping": Code2
 };
 
-/* ── Subtle color accents per card ── */
-const cardAccents = [
-  { dot: "bg-rose-400/70",  glow: "group-hover:shadow-rose-500/[0.07]",  border: "group-hover:border-rose-400/20"  },
-  { dot: "bg-sky-400/70",   glow: "group-hover:shadow-sky-500/[0.07]",   border: "group-hover:border-sky-400/20"   },
-  { dot: "bg-violet-400/70",glow: "group-hover:shadow-violet-500/[0.07]",border: "group-hover:border-violet-400/20"},
-  { dot: "bg-amber-400/70", glow: "group-hover:shadow-amber-500/[0.07]", border: "group-hover:border-amber-400/20" },
-  { dot: "bg-emerald-400/70",glow:"group-hover:shadow-emerald-500/[0.07]",border:"group-hover:border-emerald-400/20"},
-  { dot: "bg-cyan-400/70",  glow: "group-hover:shadow-cyan-500/[0.07]",  border: "group-hover:border-cyan-400/20"  }
-];
+const categoryColors: Record<string, string> = {
+  Design: "text-rose-400", Web: "text-sky-400", App: "text-emerald-400",
+  "SaaS Application": "text-violet-400", Automation: "text-amber-400", "Web Scraping": "text-indigo-400"
+};
 
-interface CardProps {
-  entry: JournalEntry;
-  index: number;
-  onEntryClick: (entry: JournalEntry) => void;
-}
+/** ── Creative Floating Background ── */
+const FloatingParticles = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    let particles: { x: number; y: number; s: number; v: number }[] = [];
+    const init = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      particles = Array.from({ length: 50 }, () => ({
+        x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+        s: Math.random() * 2, v: Math.random() * 0.5
+      }));
+    };
+    const animate = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "rgba(255,255,255,0.1)";
+      particles.forEach(p => {
+        p.y -= p.v; if (p.y < 0) p.y = canvas.height;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill();
+      });
+      requestAnimationFrame(animate);
+    };
+    init(); animate();
+    window.addEventListener("resize", init);
+    return () => window.removeEventListener("resize", init);
+  }, []);
+  return <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none opacity-40" />;
+};
 
-const ServiceCard = memo(function ServiceCard({ entry, index, onEntryClick }: CardProps) {
+const ServiceCard = memo(function ServiceCard({ entry, index, onEntryClick }: { entry: JournalEntry, index: number, onEntryClick: any }) {
   const Icon = iconMap[entry.category] || Globe;
-  const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ x: -200, y: -200, active: false });
-  const accent = cardAccents[index];
-
-  const handleMove = useCallback((e: MouseEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    setPos({ x: e.clientX - r.left, y: e.clientY - r.top, active: true });
-  }, []);
-
-  const handleLeave = useCallback(() => {
-    setPos(p => ({ ...p, active: false }));
-  }, []);
-
-  const isWide = index === 0 || index === 3;
+  const colorClass = categoryColors[entry.category] || "text-indigo-400";
+  const isWide = index === 0 || index === 3 || index === 5;
+  const isLogic = entry.category === "Automation" || entry.category === "Web Scraping";
 
   return (
-    <div
-      ref={ref}
-      role="button"
-      tabIndex={0}
+    <motion.div
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.8, delay: index * 0.1 }}
       onClick={() => onEntryClick(entry)}
-      onKeyDown={e => e.key === "Enter" && onEntryClick(entry)}
-      onMouseMove={handleMove}
-      onMouseLeave={handleLeave}
-      className={`
-        group relative overflow-hidden rounded-2xl cursor-pointer
-        border border-white/[0.06] bg-white/[0.02]
-        transition-all duration-500 ease-out
-        hover:-translate-y-0.5 hover:shadow-2xl ${accent.glow} ${accent.border}
-        ${isWide ? "md:col-span-7" : "md:col-span-5"}
-      `}
+      className={`group relative rounded-[2.5rem] bg-[#111113] border border-white/[0.05] overflow-hidden cursor-pointer ${isWide ? "md:col-span-7" : "md:col-span-5"} min-h-[360px] flex flex-col transition-all duration-500 hover:border-white/20`}
     >
-      {/* ── Lightweight spotlight ── */}
-      <div
-        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"
-        style={{
-          opacity: pos.active ? 1 : 0,
-          background: `radial-gradient(500px circle at ${pos.x}px ${pos.y}px, rgba(255,255,255,0.04), transparent 50%)`
-        }}
-      />
-
-      {/* ── Half-Cut Circular Image (detached top-right) ── */}
-      <div className="absolute -top-6 -right-6 w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden opacity-25 group-hover:opacity-50 transition-opacity duration-700 pointer-events-none z-0 ring-1 ring-white/[0.08]">
-        <img
-          src={entry.image}
-          alt=""
-          className="w-full h-full object-cover scale-110 transition-transform duration-700 ease-out group-hover:scale-100"
-          loading="lazy"
-          referrerPolicy="no-referrer"
+      {/* Background Image Layer */}
+      <div className="absolute inset-0 z-0">
+        <img 
+          src={entry.image} 
+          alt="" 
+          className="w-full h-full object-cover opacity-10 group-hover:opacity-30 group-hover:scale-110 transition-all duration-1000 ease-out"
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0b] via-[#0a0a0b]/80 to-transparent" />
       </div>
 
-      {/* ── Content ── */}
-      <div className="relative z-10 p-7 md:p-9 flex flex-col justify-between min-h-[240px] md:min-h-[270px]">
-
-        {/* Top row */}
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3.5">
-            <div className="p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-white/40 group-hover:text-white/80 group-hover:border-white/10 transition-all duration-500">
-              <Icon className="w-[18px] h-[18px]" strokeWidth={1.5} />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className={`w-1.5 h-1.5 rounded-full ${accent.dot} opacity-60 group-hover:opacity-100 transition-opacity duration-500`} />
-              <span className="text-[11px] text-white/30 uppercase tracking-[0.18em] font-medium group-hover:text-white/50 transition-colors duration-500">
-                {entry.category}
-              </span>
-            </div>
+      {/* Content */}
+      <div className="relative z-10 p-8 md:p-10 flex flex-col h-full flex-grow">
+        <div className="flex justify-between items-start">
+          <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.08] group-hover:border-white/20 group-hover:bg-white/5 transition-all duration-500">
+            <Icon size={22} className={`${colorClass} transition-colors`} strokeWidth={1.5} />
           </div>
-
-          <div className="w-8 h-8 rounded-full border border-white/[0.08] flex items-center justify-center text-white/30 scale-75 opacity-0 group-hover:scale-100 group-hover:opacity-100 transition-all duration-500 ease-out group-hover:border-white/20 group-hover:text-white/80">
-            <ArrowRight className="w-3.5 h-3.5" />
-          </div>
-        </div>
-
-        {/* Bottom section */}
-        <div className="mt-auto space-y-3.5">
-          <h3 className="text-xl md:text-2xl font-medium text-white/85 group-hover:text-white transition-colors duration-500 leading-snug tracking-tight">
-            {entry.title}
-          </h3>
-
-          <p className="text-[13px] text-white/25 group-hover:text-white/45 transition-colors duration-500 leading-relaxed translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500 delay-75">
-            {entry.readTime}
-          </p>
-
-          <div className="pt-3.5 border-t border-white/[0.04] group-hover:border-white/[0.08] transition-colors duration-500">
-            <span className="font-mono text-[10px] text-white/15 group-hover:text-white/30 uppercase tracking-[0.2em] transition-colors duration-500">
-              {entry.date}
+          <div className="flex flex-col items-end">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20 group-hover:text-white/60 transition-colors">
+              {entry.category}
             </span>
           </div>
         </div>
+
+        <div className="mt-12 flex-grow">
+          <h3 className="text-3xl md:text-4xl font-light text-white/90 leading-[1.1] tracking-tight group-hover:text-white transition-colors">
+            {entry.title.split(' ').map((word, i) => (
+              <span key={i} className={i === 0 ? "block font-medium" : "block opacity-60 group-hover:opacity-100"}>
+                {word}
+              </span>
+            ))}
+          </h3>
+        </div>
+
+        {/* Logic Visual for Automation/Scraping (Makes it "understandable") */}
+        {isLogic && (
+          <div className="absolute top-1/2 right-10 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-all duration-700 hidden md:flex items-center gap-4">
+             <div className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center bg-black/40"><Zap size={14} className="text-amber-400" /></div>
+             <div className="w-8 h-px bg-white/20 relative overflow-hidden">
+                <motion.div animate={{ x: [-40, 40] }} transition={{ repeat: Infinity, duration: 1.5 }} className="w-full h-full bg-white/60 shadow-[0_0_8px_white]" />
+             </div>
+             <div className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center bg-black/40"><Database size={14} className="text-sky-400" /></div>
+          </div>
+        )}
+
+        <div className="mt-auto pt-8 border-t border-white/[0.05] flex items-center justify-between">
+          <div>
+            <p className="text-xs text-white/40 group-hover:text-white/70 transition-colors">{entry.readTime}</p>
+            <p className="text-[10px] font-mono text-white/20 mt-1 uppercase tracking-tighter">{entry.date}</p>
+          </div>
+          <div className="w-12 h-12 rounded-full border border-white/5 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all duration-500 transform group-hover:scale-110">
+            <ArrowRight size={20} />
+          </div>
+        </div>
       </div>
-    </div>
+    </motion.div>
   );
 });
 
 export default function Journal({ onEntryClick }: { onEntryClick: (entry: JournalEntry) => void }) {
   return (
-    <section id="journal" className="bg-[#0a0a0b] py-16 md:py-24 relative overflow-hidden">
-      {/* Subtle background texture */}
-      <div className="absolute inset-0 opacity-[0.015] pointer-events-none" style={{
-        backgroundImage: "radial-gradient(circle at 1px 1px, white 1px, transparent 0)",
-        backgroundSize: "32px 32px"
-      }} />
-
-      <div className="max-w-[1200px] mx-auto px-6 md:px-10 lg:px-16 relative z-10">
-
-        {/* ── Header ── */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-16 gap-6">
-          <div>
-            <div className="flex items-center gap-3 mb-4">
-              <span className="w-6 h-px bg-white/20" />
-              <span className="text-[11px] text-white/30 uppercase tracking-[0.3em] font-semibold">
-                Journal
-              </span>
+    <section id="journal" className="bg-[#0a0a0b] py-24 md:py-32 relative overflow-hidden">
+      <FloatingParticles />
+      
+      <div className="max-w-[1300px] mx-auto px-6 relative z-10">
+        
+        {/* Header - Fresh Typography */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-20 gap-10">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-3 mb-6">
+              <span className="w-12 h-[1px] bg-indigo-500" />
+              <span className="text-[11px] text-indigo-400 uppercase tracking-[0.4em] font-black">Capabilities</span>
             </div>
-            <h2 className="text-3xl md:text-[44px] font-light tracking-[-0.03em] text-white/90 mb-3 leading-[1.05]">
-              What we <em className="not-italic font-medium">build</em>
+            <h2 className="text-6xl md:text-8xl font-light tracking-tighter text-white leading-[0.85]">
+              Expertise <br /> 
+              <span className="text-white/20 italic font-serif">& Systems.</span>
             </h2>
-            <p className="text-sm text-white/30 max-w-sm leading-relaxed">
-              End-to-end execution from pixel-perfect interfaces to robust backend automations.
-            </p>
           </div>
-
-          <button className="group hidden md:inline-flex items-center gap-2.5 rounded-full text-[11px] uppercase tracking-[0.15em] font-semibold px-6 py-3 border border-white/10 text-white/60 hover:text-white hover:border-white/25 hover:bg-white/[0.03] transition-all duration-300 cursor-pointer hover:scale-[1.03] active:scale-[0.98]">
-            Start a project
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-300" />
-          </button>
+          <div className="md:max-w-xs space-y-6">
+            <p className="text-lg text-white/40 leading-relaxed font-light">
+              Designing interfaces that <span className="text-white/80">convert</span> and systems that <span className="text-white/80">scale</span>. 
+            </p>
+            <button className="flex items-center gap-4 text-xs font-bold uppercase tracking-[0.2em] text-indigo-400 hover:text-white transition-colors group">
+              View All Work
+              <div className="w-8 h-8 rounded-full border border-indigo-400/30 flex items-center justify-center group-hover:bg-indigo-400 group-hover:text-white transition-all">
+                <ArrowRight size={14} />
+              </div>
+            </button>
+          </div>
         </div>
 
-        {/* ── Grid ── */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 md:gap-4">
+        {/* The Bento Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
           {journalEntries.map((entry, i) => (
             <ServiceCard key={entry.id} entry={entry} index={i} onEntryClick={onEntryClick} />
           ))}
         </div>
 
-        {/* ── Mobile CTA ── */}
-        <div className="mt-10 flex justify-center md:hidden">
-          <button className="group inline-flex items-center gap-2.5 rounded-full text-[11px] uppercase tracking-[0.15em] font-semibold px-6 py-3 border border-white/10 text-white/60 hover:text-white hover:border-white/25 transition-all duration-300 cursor-pointer">
+        {/* Simple Bottom Banner */}
+        <div className="mt-32 pt-20 border-t border-white/5 flex flex-col items-center">
+          <p className="text-[10px] text-white/20 uppercase tracking-[1em] mb-8">Ready to build?</p>
+          <button className="px-12 py-5 rounded-full bg-white text-black text-xs font-black uppercase tracking-widest hover:bg-indigo-500 hover:text-white transition-all transform hover:scale-105 active:scale-95 shadow-2xl shadow-indigo-500/20">
             Start a project
-            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>

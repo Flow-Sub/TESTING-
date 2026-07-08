@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { X, Play, Image as ImageIcon } from "lucide-react";
+import { X, Image as ImageIcon } from "lucide-react";
 import { ExplorationItem } from "../types";
+import Strands from "./Strands"; 
 
 // Register ScrollTrigger plugin with GSAP
 gsap.registerPlugin(ScrollTrigger);
@@ -67,7 +68,6 @@ export default function Explorations() {
     if (!container || !leftCol || !rightCol) return;
 
     const ctx = gsap.context(() => {
-      // Smooth opposing parallax movement for left/right columns
       gsap.fromTo(
         leftCol,
         { y: 80 },
@@ -102,7 +102,6 @@ export default function Explorations() {
     return () => ctx.revert();
   }, []);
 
-  // Split items into 2 columns for flanking parallax
   const leftItems = explorations.filter((_, i) => i % 2 === 0);
   const rightItems = explorations.filter((_, i) => i % 2 !== 0);
 
@@ -115,9 +114,36 @@ export default function Explorations() {
       {/* Background visual detail */}
       <div className="absolute inset-0 halftone-overlay opacity-[0.03] pointer-events-none" />
 
-      {/* 1. Sticky Pinned Center Text (z-10, pointer-events-none for clicks to fall through) */}
-      <div className="sticky top-0 h-screen w-full flex flex-col justify-center items-center text-center z-10 pointer-events-none px-6">
-        <div className="max-w-md bg-[#080808]/40 backdrop-blur-[2px] p-8 rounded-3xl border border-white/[0.02]">
+      {/* 1. Sticky Pinned Center Text */}
+      <div className="sticky top-0 h-screen w-full flex flex-col justify-center items-center text-center z-10 px-6 overflow-hidden">
+        
+        {/* --- STATIC STRANDS BACKGROUND --- */}
+        {/* Placed inside sticky so it locks exactly to the viewport height */}
+        <div className="absolute inset-0 pointer-events-none z-[-1]">
+          <Strands
+            colors={["#F97316","#7C3AED","#06B6D4"]}
+            count={3}
+            speed={0.5}
+            amplitude={1}
+            waviness={1}
+            thickness={0.7}
+            glow={2.6}
+            taper={3}
+            spread={1}
+            intensity={0.6}
+            saturation={2}
+            opacity={1}
+            scale={1.5}
+            glass={false}
+            refraction={1}
+            dispersion={1}
+            glassSize={1}
+            hueShift={0}
+          />
+        </div>
+        {/* --------------------------------- */}
+
+        <div className="relative max-w-md bg-[#080808]/80 backdrop-blur-md p-8 rounded-3xl border border-white/[0.04] shadow-2xl shadow-black/50">
           <span className="text-xs text-muted uppercase tracking-[0.35em] mb-4 block font-body font-semibold">
             Explorations
           </span>
@@ -138,7 +164,7 @@ export default function Explorations() {
         </div>
       </div>
 
-      {/* 2. Parallax Flanking Columns (z-20) */}
+      {/* 2. Parallax Flanking Columns */}
       {/* Left Column (Parallaxes Upwards) */}
       <div
         ref={leftColRef}
@@ -157,7 +183,6 @@ export default function Explorations() {
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 referrerPolicy="no-referrer"
               />
-              {/* Glass zoom indicator overlay */}
               <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                 <div className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-text-primary">
                   <ImageIcon className="w-4 h-4" />
@@ -228,7 +253,6 @@ export default function Explorations() {
             className="fixed inset-0 bg-black/90 backdrop-blur-md z-[9999] flex flex-col justify-center items-center p-6"
             onClick={() => setActiveItem(null)}
           >
-            {/* Close Trigger Button */}
             <button
               onClick={() => setActiveItem(null)}
               className="absolute top-6 right-6 w-12 h-12 rounded-full bg-surface border border-stroke flex items-center justify-center text-text-primary hover:scale-110 active:scale-95 transition-transform"
@@ -236,7 +260,6 @@ export default function Explorations() {
               <X className="w-5 h-5" />
             </button>
 
-            {/* Lightbox Canvas Container */}
             <motion.div
               initial={{ scale: 0.95, y: 15 }}
               animate={{ scale: 1, y: 0 }}
@@ -245,7 +268,6 @@ export default function Explorations() {
               className="max-w-2xl w-full bg-surface border border-stroke rounded-3xl p-4 md:p-6 shadow-2xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Image Frame */}
               <div className="aspect-square rounded-2xl overflow-hidden bg-bg relative">
                 <img
                   src={activeItem.image}
@@ -255,7 +277,6 @@ export default function Explorations() {
                 />
               </div>
 
-              {/* Exploration Labels */}
               <div className="mt-6 flex justify-between items-end">
                 <div>
                   <span className="text-xs text-muted uppercase tracking-widest block mb-1">
@@ -266,7 +287,6 @@ export default function Explorations() {
                   </h3>
                 </div>
                 
-                {/* Visual Accent Badge */}
                 <div className="p-[1px] rounded-full accent-gradient-border">
                   <span className="text-[10px] font-mono text-black font-semibold bg-white px-4 py-1.5 rounded-full block uppercase">
                     Sandbox Code

@@ -97,7 +97,7 @@ export default function ContactFooter() {
         </span>
         
         <h2 className="text-4xl md:text-6xl lg:text-7xl font-display font-light text-text-primary mb-8 leading-tight max-w-2xl">
-          Ready to launch your next AI or SaaS <span className="italic font-medium">timeproject?</span> Let's talk.
+           <span className="italic font-medium">Let's</span> talk.
         </h2>
 
         {/* Oversized Interactive Email Button */}

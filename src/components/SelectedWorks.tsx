@@ -1,274 +1,513 @@
-import { useEffect, useRef, useCallback, type RefObject } from "react";
-import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { useEffect, useRef, useState, type Key } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  ArrowRight,
+  ShoppingBag,
+  Globe,
+  Smartphone,
+  Cpu,
+  Zap,
+  Layers,
+  BarChart3,
+  Shield,
+  Palette,
+  Database,
+  Mail,
+  Calendar,
+  MessageSquare,
+  GitBranch,
+  FileText,
+  CreditCard,
+  Users,
+  Bell,
+  Filter,
+  CheckCircle2,
+  AlertTriangle,
+} from "lucide-react";
 import { Project } from "../types";
 
-const projects: Project[] = [
+// ─── Data ────────────────────────────────────────────────────────────────────
+
+type AppIcon = typeof Zap;
+
+interface WorkflowStep {
+  app: string;
+  icon: AppIcon;
+  color: string;
+  label: string;
+}
+
+interface ProjectData extends Project {
+  problem: string;
+  solution: string;
+  workflow: WorkflowStep[];
+  techStack: string[];
+  metrics: { label: string; value: string }[];
+}
+
+const projects: ProjectData[] = [
   {
     id: "proj-1",
-    title: "Automotive Motion",
-    category: "CGI & Motion Design",
-    image: "https://motionsites.ai/assets/hero-nexora-preview-cx5HmUgo.gif",
-    spanClass: "md:col-span-7",
-    aspectClass: "aspect-[16/10] md:aspect-[1.4/1]"
+    title: "Global E-commerce",
+    category: "E-commerce",
+    image: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?q=80&w=2070&auto=format&fit=crop",
+    spanClass: "md:col-span-6",
+    aspectClass: "aspect-[4/3] md:aspect-[3/2]",
+    problem: "Cart abandonment at 73% with fragmented inventory across 4 warehouses and zero real-time sync between Shopify, ERP, and fulfillment centers.",
+    solution: "Built an event-driven inventory mesh with webhooks, real-time stock reconciliation, and AI-powered abandon-cart recovery that reduced drop-off by 41%.",
+    workflow: [
+      { app: "Shopify", icon: ShoppingBag, color: "#95BF47", label: "Order Placed" },
+      { app: "n8n", icon: GitBranch, color: "#FF6D5A", label: "Route & Validate" },
+      { app: "PostgreSQL", icon: Database, color: "#336791", label: "Inventory Lock" },
+      { app: "Stripe", icon: CreditCard, color: "#635BFF", label: "Payment Auth" },
+      { app: "ShipStation", icon: Layers, color: "#1A73E8", label: "Fulfillment" },
+    ],
+    techStack: ["Next.js", "Node.js", "PostgreSQL", "Redis", "Stripe"],
+    metrics: [
+      { label: "Abandonment Reduced", value: "41%" },
+      { label: "Sync Latency", value: "<200ms" },
+      { label: "Revenue Lift", value: "+$2.4M" },
+    ],
   },
   {
     id: "proj-2",
-    title: "Urban Architecture",
-    category: "Digital Spaces",
-    image: "https://www.taskade.com/static_images/blog/embed-agents.gif",
-    spanClass: "md:col-span-5",
-    aspectClass: "aspect-[1/1] md:aspect-[1/1]"
+    title: "SaaS Platform",
+    category: "SaaS",
+    image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=2015&auto=format&fit=crop",
+    spanClass: "md:col-span-6",
+    aspectClass: "aspect-[4/3] md:aspect-[3/2]",
+    problem: "Onboarding took 12+ minutes with manual data entry. Churn at day-7 was 34% because users never reached the 'aha moment' fast enough.",
+    solution: "Designed a progressive onboarding wizard with smart defaults, CSV import automation, and interactive product tour that cut time-to-value by 80%.",
+    workflow: [
+      { app: "Landing", icon: Globe, color: "#818CF8", label: "Signup" },
+      { app: "Notion API", icon: FileText, color: "#FFFFFF", label: "Import Data" },
+      { app: "Internal", icon: Cpu, color: "#10B981", label: "Setup Wizard" },
+      { app: "Slack", icon: MessageSquare, color: "#E01E5A", label: "Notify Team" },
+    ],
+    techStack: ["React", "tRPC", "Prisma", "Tailwind", "Resend"],
+    metrics: [
+      { label: "Onboarding Time", value: "2.5min" },
+      { label: "Day-7 Churn", value: "-62%" },
+      { label: "Activation Rate", value: "89%" },
+    ],
   },
   {
     id: "proj-3",
-    title: "Human Perspective",
-    category: "Interactive Art",
-    image: "https://motionsites.ai/assets/hero-aethera-preview-DknSlcTa.gif",
-    spanClass: "md:col-span-5",
-    aspectClass: "aspect-[1/1] md:aspect-[1/1]"
+    title: "Fintech App",
+    category: "Mobile App",
+    image: "https://images.unsplash.com/photo-1563986768609-322da13575f3?q=80&w=1740&auto=format&fit=crop",
+    spanClass: "md:col-span-6",
+    aspectClass: "aspect-[4/3] md:aspect-[3/2]",
+    problem: "Users couldn't track cross-border transfers in real-time. Support tickets spiked 300% during high-traffic windows due to status opacity.",
+    solution: "Implemented WebSocket-based transaction streaming with push notifications, live FX rate widgets, and an auto-resolution support bot.",
+    workflow: [
+      { app: "Mobile", icon: Smartphone, color: "#F59E0B", label: "Initiate" },
+      { app: "Plaid", icon: Shield, color: "#111111", label: "Bank Connect" },
+      { app: "Internal", icon: Database, color: "#6366F1", label: "Process" },
+      { app: "Twilio", icon: Bell, color: "#F22F46", label: "SMS Status" },
+    ],
+    techStack: ["React Native", "WebSocket", "Go", "MongoDB", "Plaid"],
+    metrics: [
+      { label: "Support Tickets", value: "-73%" },
+      { label: "Transfer Speed", value: "3.2s" },
+      { label: "User Trust Score", value: "4.8/5" },
+    ],
   },
   {
     id: "proj-4",
-    title: "Brand Identity",
-    category: "Creative Direction",
-    image: "https://motionsites.ai/assets/hero-transform-data-preview-Cx5OU29N.gif",
-    spanClass: "md:col-span-7",
-    aspectClass: "aspect-[16/10] md:aspect-[1.4/1]"
-  }
+    title: "Neural Automation",
+    category: "Automation",
+    image: "https://images.unsplash.com/photo-1677442136019-21780ecad995?q=80&w=1932&auto=format&fit=crop",
+    spanClass: "md:col-span-6",
+    aspectClass: "aspect-[4/3] md:aspect-[3/2]",
+    problem: "Marketing team spent 28 hours/week on manual lead scoring, CRM updates, and email sequencing. Inconsistencies led to $180K in lost pipeline.",
+    solution: "Built an n8n-powered orchestration layer with AI lead scoring, automated CRM hygiene, and multi-channel drip campaigns with smart delays.",
+    workflow: [
+      { app: "HubSpot", icon: Database, color: "#FF7A59", label: "Lead In" },
+      { app: "OpenAI", icon: Zap, color: "#10A37F", label: "Score & Enrich" },
+      { app: "n8n", icon: GitBranch, color: "#FF6D5A", label: "Route Logic" },
+      { app: "Mailchimp", icon: Mail, color: "#FFE01B", label: "Email Sequence" },
+      { app: "Calendar", icon: Calendar, color: "#4285F4", label: "Book Demo" },
+      { app: "Slack", icon: MessageSquare, color: "#E01E5A", label: "Alert Sales" },
+    ],
+    techStack: ["n8n", "OpenAI", "HubSpot API", "Mailchimp", "PostgreSQL"],
+    metrics: [
+      { label: "Hours Saved/Week", value: "26h" },
+      { label: "Pipeline Recovered", value: "$180K" },
+      { label: "Email Open Rate", value: "47%" },
+    ],
+  },
+  {
+    id: "proj-5",
+    title: "Analytics Dashboard",
+    category: "SaaS",
+    image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop",
+    spanClass: "md:col-span-6",
+    aspectClass: "aspect-[4/3] md:aspect-[3/2]",
+    problem: "Stakeholders relied on 5 different tools with conflicting numbers. Weekly reporting took 2 days and was always outdated by publication.",
+    solution: "Unified data warehouse with automated ETL pipelines, real-time dashboards, and scheduled PDF reports with pixel-perfect branding.",
+    workflow: [
+      { app: "Stripe", icon: CreditCard, color: "#635BFF", label: "Revenue Data" },
+      { app: "Mixpanel", icon: BarChart3, color: "#5B44BA", label: "Product Data" },
+      { app: "Airtable", icon: Layers, color: "#18BFFF", label: "Ops Data" },
+      { app: "Internal", icon: Cpu, color: "#10B981", label: "ETL Pipeline" },
+      { app: "Dashboard", icon: Palette, color: "#F472B6", label: "Visualize" },
+      { app: "Slack", icon: MessageSquare, color: "#E01E5A", label: "Weekly Report" },
+    ],
+    techStack: ["Python", "dbt", "BigQuery", "Next.js", "D3.js"],
+    metrics: [
+      { label: "Reporting Time", value: "2 days → 0" },
+      { label: "Data Accuracy", value: "99.7%" },
+      { label: "Stakeholders Served", value: "40+" },
+    ],
+  },
+  {
+    id: "proj-6",
+    title: "Marketplace Connect",
+    category: "Automation",
+    image: "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?q=80&w=2070&auto=format&fit=crop",
+    spanClass: "md:col-span-6",
+    aspectClass: "aspect-[4/3] md:aspect-[3/2]",
+    problem: "Seller onboarding across Amazon, Etsy, and Shopify required 3 separate flows. Product listing sync broke daily causing oversells and angry customers.",
+    solution: "Built a universal product graph that normalizes listings across marketplaces with conflict resolution, auto-pricing, and centralized inventory.",
+    workflow: [
+      { app: "Shopify", icon: ShoppingBag, color: "#95BF47", label: "Source Store" },
+      { app: "n8n", icon: GitBranch, color: "#FF6D5A", label: "Transform" },
+      { app: "Amazon SP", icon: Globe, color: "#FF9900", label: "List" },
+      { app: "Etsy API", icon: Palette, color: "#F1641E", label: "List" },
+      { app: "Internal", icon: Database, color: "#6366F1", label: "Sync Inventory" },
+    ],
+    techStack: ["n8n", "GraphQL", "PostgreSQL", "Redis", "AWS Lambda"],
+    metrics: [
+      { label: "Sync Accuracy", value: "99.9%" },
+      { label: "Oversells", value: "-98%" },
+      { label: "Listings Created", value: "12K+" },
+    ],
+  },
+  {
+    id: "proj-7",
+    title: "Health Tracker",
+    category: "Mobile App",
+    image: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=2070&auto=format&fit=crop",
+    spanClass: "md:col-span-6",
+    aspectClass: "aspect-[4/3] md:aspect-[3/2]",
+    problem: "Users with chronic conditions had no way to correlate symptom patterns with medication schedules, diet, and sleep data across fragmented apps.",
+    solution: "Developed a unified health timeline with AI pattern recognition, wearable integration, and shareable clinical reports for doctors.",
+    workflow: [
+      { app: "Apple Health", icon: Smartphone, color: "#FFFFFF", label: "Sync Wearable" },
+      { app: "Internal", icon: Cpu, color: "#10B981", label: "AI Analysis" },
+      { app: "Calendar", icon: Calendar, color: "#4285F4", label: "Medication Remind" },
+      { app: "PDF", icon: FileText, color: "#EF4444", label: "Clinical Report" },
+    ],
+    techStack: ["React Native", "HealthKit", "TensorFlow Lite", "Firebase"],
+    metrics: [
+      { label: "Daily Active Users", value: "45K" },
+      { label: "Pattern Detection", value: "92%" },
+      { label: "Doctor Adoptions", value: "340" },
+    ],
+  },
 ];
 
-interface SelectedWorksProps {
-  onProjectClick: (project: Project) => void;
-}
+const categories = ["All", "E-commerce", "SaaS", "Mobile App", "Automation"] as const;
 
-// Custom Hook: Slow, minimal drifting star field
-function useStarField(canvasRef: RefObject<HTMLCanvasElement | null>) {
-  const starsRef = useRef<{ x: number; y: number; size: number; speed: number; opacity: number }[]>([]);
-  const velocityRef = useRef(0);
-  const lastScrollYRef = useRef(0);
+const categoryIcons: Record<string, AppIcon> = {
+  "E-commerce": ShoppingBag,
+  SaaS: Layers,
+  "Mobile App": Smartphone,
+  Automation: Cpu,
+};
 
-  const initStars = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    // Fewer stars for a cleaner look
-    starsRef.current = Array.from({ length: 60 }, () => ({
-      x: Math.random() * canvas.offsetWidth,
-      y: Math.random() * canvas.offsetHeight,
-      size: Math.random() * 1.2 + 0.4, // Smaller, cleaner dots
-      speed: Math.random() * 0.2 + 0.05, // Individual slow drift speed
-      opacity: Math.random() * 0.4 + 0.1, // Subtle base opacity
-    }));
-  }, [canvasRef]);
+// ─── Workflow Pipeline Component ─────────────────────────────────────────────
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const resize = () => {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
-      initStars();
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    const handleScroll = () => {
-      const currentY = window.scrollY;
-      velocityRef.current = currentY - lastScrollYRef.current;
-      lastScrollYRef.current = currentY;
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    let animationId: number;
-    let time = 0;
-
-    const animate = () => {
-      if (!ctx || !canvas) return;
-      time += 0.01;
-      
-      // Heavy friction to keep it slow and smooth
-      velocityRef.current *= 0.92; 
-      const scrollInfluence = velocityRef.current * 0.15; // Very subtle scroll reaction
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      starsRef.current.forEach((star) => {
-        // 1. Base slow drift upward
-        // 2. Add gentle sine wave for organic floating feel
-        // 3. Add scroll velocity influence
-        star.y -= star.speed + scrollInfluence;
-        star.x += Math.sin(time + star.y * 0.01) * 0.1; // Micro horizontal sway
-
-        // Wrap around screen seamlessly
-        if (star.y < -5) {
-          star.y = canvas.height + 5;
-          star.x = Math.random() * canvas.width;
-        } else if (star.y > canvas.height + 5) {
-          star.y = -5;
-          star.x = Math.random() * canvas.width;
-        }
-
-        // Calculate clean dynamic opacity (brightens slightly when scrolling)
-        const speedFactor = Math.min(Math.abs(scrollInfluence) / 5, 1);
-        const dynamicOpacity = star.opacity + speedFactor * 0.3;
-
-        // Clean, simple circle rendering
-        ctx.beginPath();
-        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${dynamicOpacity})`;
-        ctx.fill();
-      });
-
-      animationId = requestAnimationFrame(animate);
-    };
-
-    animate();
-
-    return () => {
-      cancelAnimationFrame(animationId);
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, [canvasRef, initStars]);
-}
-
-export default function SelectedWorks({ onProjectClick }: SelectedWorksProps) {
-  const starCanvasRef = useRef<HTMLCanvasElement>(null);
-  useStarField(starCanvasRef);
-
+function WorkflowPipeline({ steps }: { steps: WorkflowStep[] }) {
   return (
-    <section id="work" className="bg-bg py-16 md:py-24 relative overflow-hidden isolate">
-      
-      {/* Slow Star Field Layer */}
-      <canvas
-        ref={starCanvasRef}
-        className="absolute inset-0 w-full h-full pointer-events-none z-0"
-        style={{ mixBlendMode: "screen" }}
-      />
-
-      {/* Background soft ambient spot */}
-      <div className="absolute top-1/4 right-0 w-96 h-96 bg-blue-500/5 rounded-full blur-[120px] pointer-events-none z-0" />
-      <div className="absolute bottom-1/4 left-0 w-96 h-96 bg-indigo-500/5 rounded-full blur-[120px] pointer-events-none z-0" />
-
-      <div className="relative z-10 max-w-[1200px] mx-auto px-6 md:px-10 lg:px-16">
-        {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 1, ease: [0.25, 0.1, 0.25, 1] }}
-          className="flex flex-col md:flex-row md:items-end justify-between mb-12 md:mb-16 gap-6"
-        >
-          <div>
-            {/* Eyebrow */}
-            <div className="flex items-center gap-3 mb-4">
-              <span className="w-8 h-px bg-stroke" />
-              <span className="text-xs text-muted uppercase tracking-[0.3em] font-body font-semibold">
-                Selected Work
+    <div className="flex items-center gap-1 overflow-x-auto pb-2 scrollbar-none">
+      {steps.map((step, i) => {
+        const Icon = step.icon;
+        return (
+          <div key={i} className="flex items-center gap-1 flex-shrink-0">
+            <div
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.08] hover:bg-white/[0.1] transition-colors"
+              title={step.app}
+            >
+              <Icon className="w-3 h-3 flex-shrink-0" style={{ color: step.color }} />
+              <span className="text-[9px] text-white/50 font-medium whitespace-nowrap hidden sm:inline">
+                {step.label}
               </span>
             </div>
+            {i < steps.length - 1 && (
+              <div className="flex-shrink-0 w-4 h-[1px] bg-gradient-to-r from-white/20 to-white/5 relative">
+                <motion.div
+                  className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-1 rounded-full bg-indigo-400"
+                  animate={{ left: ["0%", "100%"] }}
+                  transition={{ duration: 1.5, repeat: Infinity, ease: "linear", delay: i * 0.3 }}
+                />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
-            {/* Title */}
-            <h2 className="text-4xl md:text-5xl font-light tracking-tight text-text-primary mb-4 leading-none">
-              Featured <span className="font-display italic font-medium">projects</span>
-            </h2>
+// ─── Project Card Component ─────────────────────────────────────────────────
 
-            {/* Subtext */}
-            <p className="text-sm md:text-base text-muted max-w-md">
-              A selection of projects I've worked on, from concept to launch.
-            </p>
+function ProjectCard({
+  project,
+  index,
+  onClick,
+  key,
+}: {
+  key?: Key;
+  project: ProjectData;
+  index: number;
+  onClick: () => void;
+}) {
+  const Icon = categoryIcons[project.category] || Globe;
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.4, delay: index * 0.05 }}
+      onClick={onClick}
+      className={`group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0e0e10] cursor-pointer transition-colors duration-300 hover:border-indigo-500/30 hover:shadow-[0_0_40px_-15px_rgba(99,102,241,0.15)] ${project.spanClass} ${project.aspectClass}`}
+    >
+      {/* Image Layer */}
+      <div className="absolute inset-0 w-full h-full overflow-hidden">
+        <img
+          src={project.image}
+          alt={project.title}
+          className="w-full h-full object-cover grayscale opacity-30 group-hover:grayscale-0 group-hover:opacity-50 group-hover:scale-105 transition-all duration-700 ease-out"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0b] via-[#0a0a0b]/60 to-transparent opacity-90" />
+      </div>
+
+      {/* Content Overlay */}
+      <div className="absolute inset-0 p-6 md:p-8 flex flex-col justify-between z-10">
+        {/* Top Row */}
+        <div className="flex justify-between items-start">
+          <div className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-black/50 backdrop-blur-xl border border-white/[0.08]">
+            <Icon className="w-3 h-3 text-indigo-400" />
+            <span className="text-[9px] text-white/60 uppercase tracking-[0.2em] font-bold">
+              {project.category}
+            </span>
+          </div>
+          <div className="w-10 h-10 rounded-full bg-white/[0.06] border border-white/[0.1] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-xl">
+            <ArrowRight className="w-4 h-4 text-white" />
+          </div>
+        </div>
+
+        {/* Bottom Content */}
+        <div className="space-y-3">
+          {/* Problem / Solution */}
+          <div className="space-y-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-3 h-3 text-amber-400/70 mt-0.5 flex-shrink-0" />
+              <p className="text-[10px] text-white/40 leading-relaxed line-clamp-2">
+                {project.problem}
+              </p>
+            </div>
+            <div className="flex items-start gap-2">
+              <CheckCircle2 className="w-3 h-3 text-emerald-400/70 mt-0.5 flex-shrink-0" />
+              <p className="text-[10px] text-white/50 leading-relaxed line-clamp-2">
+                {project.solution}
+              </p>
+            </div>
           </div>
 
-          {/* Desktop "View all work" Action */}
-          <button className="group relative hidden md:inline-flex items-center gap-2 rounded-full text-xs uppercase tracking-[0.15em] font-semibold px-6 py-3 border border-stroke text-text-primary overflow-hidden cursor-pointer hover:scale-105 active:scale-95 transition-all duration-300">
-            {/* Gradient Outline */}
-            <span className="absolute inset-0 rounded-full p-[1px] accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              <span className="flex items-center gap-2 justify-center w-full h-full rounded-full bg-bg text-text-primary">
-                View all work <ArrowRight className="w-3.5 h-3.5" />
+          {/* Workflow Pipeline */}
+          <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-75">
+            <WorkflowPipeline steps={project.workflow} />
+          </div>
+
+          {/* Title Row */}
+          <div>
+            <h3 className="text-2xl md:text-3xl font-light text-white mb-1.5 group-hover:text-indigo-300 transition-colors duration-300">
+              {project.title}
+            </h3>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 overflow-hidden h-5">
+                <span className="text-[10px] text-white/30 uppercase tracking-widest">View Case Study</span>
+                <div className="h-[1px] w-0 bg-indigo-400/60 group-hover:w-10 transition-all duration-500" />
+              </div>
+              {/* Metrics pills */}
+              <div className="hidden md:flex items-center gap-1.5 ml-auto">
+                {project.metrics.slice(0, 2).map((m, i) => (
+                  <span
+                    key={i}
+                    className="px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.06] text-[8px] text-white/40 font-medium"
+                  >
+                    {m.label}: <span className="text-indigo-300/80">{m.value}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── Main Component ─────────────────────────────────────────────────────────
+
+type SelectedWorksProps = {
+  onProjectClick: (project: Project) => void;
+};
+
+export default function SelectedWorks({ onProjectClick }: SelectedWorksProps) {
+  const [activeCategory, setActiveCategory] = useState<string>("All");
+
+  const filteredProjects =
+    activeCategory === "All"
+      ? projects
+      : projects.filter((p) => p.category === activeCategory);
+
+  const categoryCounts = categories.reduce(
+    (acc, cat) => {
+      acc[cat] = cat === "All" ? projects.length : projects.filter((p) => p.category === cat).length;
+      return acc;
+    },
+    {} as Record<string, number>
+  );
+
+  return (
+    <section className="relative py-32 md:py-40 overflow-hidden bg-[#0a0a0b]">
+      {/* Purple Corner Gradients */}
+      <div className="absolute top-0 left-0 w-[600px] h-[600px] bg-purple-600/20 rounded-full blur-[150px] pointer-events-none -translate-x-1/2 -translate-y-1/2" />
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-indigo-600/15 rounded-full blur-[120px] pointer-events-none translate-x-1/3 -translate-y-1/4" />
+      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-violet-600/15 rounded-full blur-[120px] pointer-events-none -translate-x-1/3 translate-y-1/4" />
+      <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-fuchsia-600/20 rounded-full blur-[150px] pointer-events-none translate-x-1/2 translate-y-1/2" />
+
+      <div className="relative z-10 max-w-[1340px] mx-auto px-6">
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-14 md:mb-20 gap-8">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+          >
+            <div className="flex items-center gap-3 mb-5">
+              <span className="w-10 h-[1px] bg-indigo-500/50" />
+              <span className="text-[10px] text-indigo-400 uppercase tracking-[0.4em] font-bold">
+                Portfolio
               </span>
-            </span>
-            <span className="relative z-10 flex items-center gap-2">
-              View all work <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-          </button>
+            </div>
+            <h2 className="text-5xl md:text-7xl font-light tracking-tighter text-white mb-5">
+              Selected <span className="italic text-indigo-400">Works</span>
+            </h2>
+            <p className="text-white/35 max-w-lg text-base md:text-lg leading-relaxed">
+              Real problems solved with automation-first thinking. Each project includes the workflow that powers it.
+            </p>
+          </motion.div>
+
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.98 }}
+            className="group flex items-center gap-2.5 px-7 py-3.5 bg-white/5 border border-white/10 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] text-white hover:bg-white hover:text-black transition-all duration-300 self-start lg:self-auto"
+          >
+            <Filter className="w-3.5 h-3.5" />
+            Explore all
+          </motion.button>
+        </div>
+
+        {/* Category Tabs */}
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: 0.1 }}
+          className="flex items-center gap-2 mb-10 md:mb-14 overflow-x-auto pb-2 scrollbar-none"
+        >
+          {categories.map((cat) => {
+            const isActive = activeCategory === cat;
+            const CatIcon = cat === "All" ? Layers : categoryIcons[cat] || Globe;
+            return (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-full border text-[10px] font-bold uppercase tracking-[0.15em] whitespace-nowrap transition-all duration-300 ${
+                  isActive
+                    ? "bg-indigo-500/15 border-indigo-500/40 text-indigo-300 shadow-[0_0_20px_-5px_rgba(99,102,241,0.3)]"
+                    : "bg-white/[0.02] border-white/[0.08] text-white/40 hover:text-white/70 hover:border-white/20 hover:bg-white/[0.05]"
+                }`}
+              >
+                <CatIcon className="w-3 h-3" />
+                {cat}
+                <span
+                  className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[8px] font-medium ${
+                    isActive ? "bg-indigo-500/20 text-indigo-300" : "bg-white/[0.05] text-white/30"
+                  }`}
+                >
+                  {categoryCounts[cat]}
+                </span>
+              </button>
+            );
+          })}
         </motion.div>
 
         {/* Bento Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8">
-          {projects.map((project, index) => (
-            <motion.div
-              key={project.id}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.8, delay: index * 0.1, ease: "easeOut" }}
-              onClick={() => onProjectClick(project)}
-              className={`group relative overflow-hidden bg-surface border border-stroke rounded-3xl cursor-pointer shadow-inner shadow-black/40 ${project.spanClass} ${project.aspectClass}`}
-            >
-              {/* Media Container */}
-              <div className="absolute inset-0 w-full h-full overflow-hidden">
-                <img
-                  src={project.image}
-                  alt={project.title}
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 brightness-[0.85] group-hover:brightness-[0.7]"
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                />
+        <motion.div layout className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
+          <AnimatePresence mode="popLayout">
+            {filteredProjects.map((project, index) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                index={index}
+                onClick={() => onProjectClick(project)}
+              />
+            ))}
+          </AnimatePresence>
+        </motion.div>
 
-                {/* Halftone Overlay Texture */}
-                <div className="absolute inset-0 halftone-overlay opacity-[0.12] mix-blend-multiply pointer-events-none" />
+        {/* Empty State */}
+        {filteredProjects.length === 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-center py-24"
+          >
+            <Cpu className="w-10 h-10 text-white/10 mx-auto mb-4" />
+            <p className="text-white/20 text-sm">No projects in this category yet.</p>
+          </motion.div>
+        )}
 
-                {/* Subtle dark bottom vignette */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
-              </div>
-
-              {/* Bottom Project Details (Standard view) */}
-              <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between transition-opacity duration-300 group-hover:opacity-0 z-10">
-                <div>
-                  <p className="text-[10px] text-muted uppercase tracking-[0.2em] mb-1 font-semibold">
-                    {project.category}
-                  </p>
-                  <h3 className="text-xl md:text-2xl font-light text-text-primary font-display italic">
-                    {project.title}
-                  </h3>
-                </div>
-                <div className="w-10 h-10 rounded-full border border-stroke/80 bg-surface/50 backdrop-blur-sm flex items-center justify-center text-text-primary shadow-lg">
-                  <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-                </div>
-              </div>
-
-              {/* Immersive Blur Overlay on Hover */}
-              <div className="absolute inset-0 bg-bg/50 opacity-0 group-hover:opacity-100 transition-all duration-500 flex flex-col justify-center items-center p-8 backdrop-blur-md z-20">
-                {/* Categorization eyebrow */}
-                <span className="text-[10px] text-muted uppercase tracking-[0.3em] mb-3 scale-90 group-hover:scale-100 transition-transform duration-500 font-semibold">
-                  {project.category}
+        {/* Bottom Stats Bar */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.7, delay: 0.3 }}
+          className="mt-16 md:mt-24 grid grid-cols-2 md:grid-cols-4 gap-px bg-white/[0.06] rounded-2xl overflow-hidden border border-white/[0.06]"
+        >
+          {[
+            { label: "Projects Delivered", value: "40+", icon: Layers },
+            { label: "Automation Workflows", value: "120+", icon: GitBranch },
+            { label: "Revenue Generated", value: "$8.2M", icon: BarChart3 },
+            { label: "Client Retention", value: "96%", icon: Users },
+          ].map((stat, i) => {
+            const SIcon = stat.icon;
+            return (
+              <div
+                key={i}
+                className="bg-[#0e0e10] p-6 md:p-8 flex flex-col items-center text-center gap-3 hover:bg-[#121215] transition-colors"
+              >
+                <SIcon className="w-4 h-4 text-indigo-400/50" />
+                <span className="text-2xl md:text-3xl font-light text-white tracking-tight">
+                  {stat.value}
                 </span>
-
-                {/* High Contrast Hover Pill */}
-                <div className="p-[1.5px] rounded-full accent-gradient-border shadow-2xl scale-95 group-hover:scale-100 transition-all duration-500">
-                  <div className="bg-white text-black px-6 py-2.5 rounded-full font-medium flex items-center gap-2 hover:scale-[1.02] transition-transform">
-                    <span className="text-sm font-sans tracking-tight">
-                      View — <span className="font-display italic font-semibold">{project.title}</span>
-                    </span>
-                    <ArrowRight className="w-4 h-4" />
-                  </div>
-                </div>
+                <span className="text-[9px] text-white/30 uppercase tracking-[0.2em] font-medium">
+                  {stat.label}
+                </span>
               </div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Mobile View All Work Button */}
-        <div className="mt-8 flex justify-center md:hidden">
-          <button className="group relative inline-flex items-center gap-2 rounded-full text-xs uppercase tracking-[0.15em] font-semibold px-6 py-3 border border-stroke text-text-primary cursor-pointer hover:scale-105 active:scale-95 transition-all duration-300">
-            <span className="absolute -inset-[1px] rounded-full p-[1.5px] accent-gradient opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10" />
-            View all work <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
+            );
+          })}
+        </motion.div>
       </div>
     </section>
   );
